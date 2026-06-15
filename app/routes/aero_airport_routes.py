@@ -15,14 +15,14 @@ router = APIRouter(prefix="/airports", tags=["Airports"])
 @router.post("/add-airport", response_model=AirportResponseSchema)
 def add_airport(airport_data: AirportCreateSchema,
                 db: Session = Depends(get_db),
-                current_user: User = Depends(require_role("admin"))):
+                current_user: User = Depends(require_role("ADMIN"))):
     """Add a new airport (admin only)."""
     existing_airport = db.query(Airport).filter(Airport.code == airport_data.code).first()
     if existing_airport:
         raise HTTPException(status_code=400, detail="Airport with this code already exists")
 
     new_airport = Airport(
-        code=airport_data.code,
+        code=airport_data.code.upper(),
         name=airport_data.name,
         city=airport_data.city,
         country=airport_data.country
@@ -44,7 +44,7 @@ def get_all_airports(db: Session = Depends(get_db)):
 @router.get("/airport/{airport_code}", response_model=AirportResponseSchema)
 def get_airport_by_code(airport_code: str, db: Session = Depends(get_db)):
     """Get airport details by airport code."""
-    airport = db.query(Airport).filter(Airport.code == airport_code).first()
+    airport = db.query(Airport).filter(Airport.code == airport_code.upper()).first()
     if not airport:
         raise HTTPException(status_code=404, detail="Airport not found")
     return airport
