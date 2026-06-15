@@ -14,7 +14,8 @@ class User(UUIDMixin, TimestampMixin, Base):
     email: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
     phone_number: Mapped[str] = mapped_column(String(20), unique=True, index=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    role: Mapped[UserRole] = mapped_column(Enum(UserRole), nullable=False)
+    role: Mapped[UserRole] = mapped_column(Enum(UserRole,
+                                                values_callable=lambda x: [e.value for e in x]), nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
 
     driver_profile = relationship("Driver", back_populates="user", uselist=False)

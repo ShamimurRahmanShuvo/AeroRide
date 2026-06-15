@@ -9,6 +9,7 @@ from jose import jwt, JWTError
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.models.aero_enums import UserRole
 from app.models.aero_user_model import User
 
 load_dotenv()
@@ -63,8 +64,9 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     """Get the current user from the JWT token."""
     try:
         payload = decode_access_token(token)
-        username: int = payload.get("sub")
-        if username is None:
+        email: str = str(payload.get("sub"))
+        print(email)
+        if not payload.get("sub"):
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                                 detail="Could not validate credentials / token is invalid",
                                 headers={"WWW-Authenticate": "Bearer"},)
@@ -72,22 +74,23 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                             detail="Could not validate credentials / token is invalid",
                             headers={"WWW-Authenticate": "Bearer"},)
-    user = db.query(User).filter(User.username == username).first()
+    user = db.query(User).filter(User.email == email).first()
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
-                            detail="Could not validate credentials / user not found",
+                            detail=f"Token is valid but user {email} does not exist",
                             headers={"WWW-Authenticate": "Bearer"},)
     return user
 
 
 def require_role(*allowed_roles: str):
     """Dependency to require a specific role for access."""
-    def role_dependency(current_user: User = Depends(get_current_user)):
-        user_roles = {role.name for role in current_user.roles}
-        if not any(role in user_roles for role in allowed_roles):
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+    def role_checker(current_user: User = Depends(get_current_user)):
+        if current_user.role not in allowed_roles:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                                detail="You do not have permission to access this resource")
         return current_user
-    return role_dependency
+
+    return role_checker
 
 
 def create_demo_admin():
@@ -106,7 +109,8 @@ def create_demo_admin():
             password_hash=hashed_password,
             email=admin_email,
             phone_number="1234567890",
-            role="admin")
+            role=UserRole.ADMIN
+        )
         db.add(admin_user)
         db.commit()
         db.refresh(admin_user)

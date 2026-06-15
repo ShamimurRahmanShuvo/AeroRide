@@ -13,6 +13,7 @@ class UserCreateSchema(BaseModel):
     email: EmailStr
     phone_number: str = Field(..., min_length=10, max_length=20)
     password: str = Field(..., min_length=8)
+    role: UserRole
 
 
 class UserLoginSchema(BaseModel):

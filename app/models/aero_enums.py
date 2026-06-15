@@ -2,10 +2,10 @@ from enum import Enum
 
 
 class UserRole(str, Enum):
-    RIDER = "rider"
-    DRIVER = "driver"
-    ADMIN = "admin"
-    REVIEWER = "reviewer"
+    RIDER = "RIDER"
+    DRIVER = "DRIVER"
+    ADMIN = "ADMIN"
+    REVIEWER = "REVIEWER"
 
 
 class VehicleType(str, Enum):

@@ -19,6 +19,7 @@ def register_user(user_data: UserCreateSchema, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="User already registered")
 
     password_hash = hash_password(user_data.password)
+    role = user_data.role.value.upper() if user_data.role else "RIDER"
 
     new_user = User(
         username=user_data.username,
@@ -26,6 +27,7 @@ def register_user(user_data: UserCreateSchema, db: Session = Depends(get_db)):
         last_name=user_data.last_name,
         email=user_data.email,
         phone_number=user_data.phone_number,
+        role=role,
         password_hash=password_hash
     )
     db.add(new_user)
